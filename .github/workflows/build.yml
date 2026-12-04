@@ -1,0 +1,120 @@
+name: Build
+
+# Builds the rootless .deb on a GitHub-hosted Mac. arm64e slices for iOS 14 and later (needed for
+# SpringBoard and Settings on iPhone XS / A12 and newer) can only be produced by Xcode's toolchain on macOS.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build .deb (arm64 + arm64e)
+    runs-on: macos-latest
+    permissions:
+      contents: write # to attach the .deb to a draft release
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Install build tools
+        run: brew install ldid make xz
+
+      - name: Install Theos
+        run: |
+          git clone --recursive --depth 1 --shallow-submodules https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Install the iOS 16.5 SDK
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          git -C "$RUNNER_TEMP/sdks" sparse-checkout set iPhoneOS16.5.sdk
+          mkdir -p "$THEOS/sdks"
+          mv "$RUNNER_TEMP/sdks/iPhoneOS16.5.sdk" "$THEOS/sdks/"
+
+      # Registration codes are made with a secret that's kept out of git (Shared/JCLicenseSecret.h on the Mac).
+      # The build writes that file from the repository secret JC_LICENSE_SECRET (Settings > Secrets and variables >
+      # Actions): the 64 hex characters at the top of Shared/JCLicenseSecret.h.
+      - name: Add the registration secret
+        env:
+          JC_LICENSE_SECRET: ${{ secrets.JC_LICENSE_SECRET }}
+        run: |
+          if [ -f Shared/JCLicenseSecret.h ]; then exit 0; fi
+          if ! printf '%s' "$JC_LICENSE_SECRET" | grep -Eqx '[0-9A-Fa-f]{64}'; then
+            echo "::error::Add a repository secret named JC_LICENSE_SECRET: the 64 hex characters at the top of Shared/JCLicenseSecret.h on your Mac."
+            exit 1
+          fi
+          bytes=$(printf '%s' "$JC_LICENSE_SECRET" | sed -E 's/(..)/0x\1, /g; s/, $//')
+          printf '// Written by the build from the JC_LICENSE_SECRET repository secret.\nstatic const unsigned char JCLicenseSecret[32] = { %s };\n' "$bytes" > Shared/JCLicenseSecret.h
+
+      - name: Build
+        run: |
+          xcodebuild -version
+          chmod 644 JaxConfigurator.plist JaxConfiguratorApps.plist Prefs/Resources/* Prefs/layout/Library/PreferenceLoader/Preferences/*.plist
+          gmake package FINALPACKAGE=1
+
+      - name: Check the slices
+        run: |
+          python3 - <<'PY'
+          import struct, sys
+
+          def slices(path):
+              data = open(path, "rb").read()
+              if struct.unpack(">I", data[:4])[0] != 0xCAFEBABE:
+                  sys.exit(f"{path} is not a universal binary")
+              count = struct.unpack(">I", data[4:8])[0]
+              result = []
+              for i in range(count):
+                  offset = struct.unpack(">I", data[16 + 20 * i:20 + 20 * i])[0]
+                  # each slice's own Mach-O header: cputype, cpusubtype (with the arm64e ABI bits)
+                  result.append(struct.unpack("<II", data[offset + 4:offset + 12]))
+              return result
+
+          root = ".theos/_/var/jb"
+          for path in (root + "/Library/MobileSubstrate/DynamicLibraries/JaxConfigurator.dylib",
+                       root + "/Library/MobileSubstrate/DynamicLibraries/JaxConfiguratorApps.dylib",
+                       root + "/Library/PreferenceBundles/JaxConfiguratorPrefs.bundle/JaxConfiguratorPrefs"):
+              found = {}
+              for cputype, subtype in slices(path):
+                  if cputype == 0x0100000C:
+                      found["arm64e" if subtype & 0xFF == 2 else "arm64"] = subtype
+              print(path, {name: hex(value) for name, value in found.items()})
+              if "arm64" not in found or "arm64e" not in found:
+                  sys.exit(f"{path}: expected arm64 and arm64e slices")
+              if not found["arm64e"] & 0x80000000:
+                  sys.exit(f"{path}: arm64e slice uses the old ABI and would crash on iOS 14+")
+          print("OK: arm64 + arm64e (iOS 14+ ABI)")
+          PY
+
+      - name: Upload the .deb
+        uses: actions/upload-artifact@v5
+        with:
+          name: Jax-Configurator-deb
+          path: packages/*.deb
+          if-no-files-found: error
+
+      # Drafts are only visible to the repository's owners. Publishing the draft makes it a normal release.
+      - name: Attach to a draft release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(sed -n 's/^Version: //p' control)
+          tag="v$version"
+          deb=$(ls packages/*.deb)
+          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$draft" = "none" ]; then
+            gh release create "$tag" "$deb" --draft --title "Jax Configurator $version" \
+              --notes "Built from ${GITHUB_SHA::7} on a GitHub-hosted Mac. Publish this draft when you're happy with it."
+          elif [ "$draft" = "true" ]; then
+            gh release upload "$tag" "$deb" --clobber
+            gh release edit "$tag" --notes "Built from ${GITHUB_SHA::7} on a GitHub-hosted Mac. Publish this draft when you're happy with it."
+          else
+            echo "::notice::$tag is already published; bump Version in control to make a new release."
+          fi

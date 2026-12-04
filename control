@@ -1,0 +1,11 @@
+Package: com.alienjax.configurator
+Name: Jax Configurator
+Version: 0.2.2
+Architecture: iphoneos-arm64
+Description: Assign actions to buttons, gestures and events, like Activator. Home, side and volume buttons, status bar and Home Screen gestures, shake, lock, charger, headphones and more, each per place: anywhere, Home Screen, apps or Lock Screen. The free version runs one action; a registration code unlocks as many as you like.
+Maintainer: alienjax
+Author: alienjax
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader, firmware (>= 15.0)
+Conflicts: com.alienjax.relay
+Replaces: com.alienjax.relay

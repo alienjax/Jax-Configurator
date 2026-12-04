@@ -1,0 +1,8 @@
+.theos/
+packages/
+*.deb
+.DS_Store
+build.log
+.sdk-download.log
+# The secret registration codes are made with: never commit it (see Registration in README.md).
+Shared/JCLicenseSecret.h
