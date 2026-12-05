@@ -9,6 +9,7 @@ Pick an event, choose where it counts (anywhere, the Home Screen, in apps or the
 1. In Sileo or Zebra, add the repo **https://alienjax.github.io/repo/**
 2. Install **Jax Configurator**, then respring.
 3. Open **Settings › Jax Configurator**.
+4. Most of the configurations **Do not require a restring**
 
 Requirements:
 - An iPhone with a rootless jailbreak (Dopamine) on iOS 15 or 16
