@@ -69,14 +69,6 @@ The free version runs one assignment: one event, in one place, with one action. 
 
 To unlock it, go to **Settings › Jax Configurator › Unlock Full Version** and enter your email address and code. You can also buy a code from there. Each code only works with the email address it was made for.
 
-## Good to know
-
-- **Volume buttons:** while a volume event has actions, a short press changes the volume when you let go rather than when you press. Jax Configurator has to wait to tell a press from a double press or a hold. Apps that use the volume buttons themselves, like Camera's shutter, still get them. If one doesn't, add it to Turned Off in Apps.
-- **Home button:** its events need an iPhone that has one.
-- **Three-finger swipes:** iOS also uses them to undo and redo while you're editing text.
-- **After installing or updating:** close and reopen any app that was already open, before using Scroll to Top, Scroll to Bottom, status bar taps or finger swipes in it.
-- **Not included yet:** screen-edge swipes, Spotlight, icon gestures, reboot and Safe Mode actions, and Activator's `libactivator` API. Tweaks that plug into Activator won't show up in Jax Configurator.
-
 ## configuratorctl
 
 A command-line tool for NewTerm or SSH, as mobile or root:
@@ -141,13 +133,6 @@ Your tweak can add its own events and actions to Jax Configurator with a plist i
 </dict>
 </plist>
 ```
-
-## What's new
-
-- **0.4.2:** leave Set Clipboard's text empty to clear the clipboard.
-- **0.4.1:** new Set Clipboard action in System.
-- **0.4.0:** two-, three- and four-finger swipes, left and right, plus the Swipes Take Over option.
-- **0.3.0:** new App Opened event, which runs actions each time an app you pick comes to the screen.
 
 ## Feedback
 
