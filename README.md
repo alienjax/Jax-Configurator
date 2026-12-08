@@ -1,4 +1,4 @@
-# Jax Configurator
+# Jax Octopus
 
 Assign actions to buttons, gestures and events on your iPhone. It's the idea behind Activator, rebuilt from scratch for rootless jailbreaks.
 
