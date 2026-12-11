@@ -6,7 +6,7 @@ Pick an event, choose where it counts (anywhere, the Home Screen, in apps or the
 
 ## Install
 
-1. In Sileo or Zebra, add the repo **https://alienjax.github.io/repo/** or download from https://github.com/alienjax/Jax-Octopus/releases/
+1. In Sileo or Zebra, add the repo **https://alienjax.github.io/repo/** or download from **https://github.com/alienjax/Jax-Octopus/releases/**
 2. Install **Jax Configurator**, then respring.
 3. Open **Settings › Jax Configurator**.
 4. Most of the configurations **do not require a restring**
